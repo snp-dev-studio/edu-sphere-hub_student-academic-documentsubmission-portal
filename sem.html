@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BCA – Select Semester | Edu-Sphere Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Inter',sans-serif;
+  background:#f0f4f8;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+.back-bar{ padding:18px 20px 0; }
+.back-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:none;border:none;cursor:pointer;
+  font-size:1rem;font-weight:500;color:#374151;
+  font-family:'Inter',sans-serif;
+  transition:color 0.2s;padding:6px 4px;
+}
+.back-btn:hover{color:#1a56db}
+.back-arrow{font-size:1.1rem}
+.hero{
+  text-align:center;
+  padding:32px 24px 28px;
+  animation:fadeUp 0.6s ease forwards;
+}
+.logo-wrap{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:150px;height:150px;
+  background:#fff;border-radius:16px;
+  box-shadow:0 4px 18px rgba(0,0,0,0.10);
+  margin-bottom:22px;
+}
+.logo-wrap img{ width:110px;height:110px;object-fit:contain;border-radius:10px; }
+.page-title{
+  font-family:'Poppins',sans-serif;
+  font-size:clamp(1.7rem,5vw,2.3rem);
+  font-weight:800;color:#0f172a;
+  margin-bottom:8px;letter-spacing:-0.5px;
+}
+.page-sub{ font-size:1rem;color:#6b7280;font-weight:400; }
+.grid-wrap{
+  max-width:560px;margin:0 auto;
+  padding:8px 20px 48px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.sem-card{
+  background:#ffffff;border-radius:18px;
+  border:1.5px solid #e5e7eb;
+  padding:32px 16px 24px;text-align:center;cursor:pointer;
+  transition:transform 0.25s cubic-bezier(.4,0,.2,1),box-shadow 0.25s,border-color 0.2s;
+  animation:fadeUp 0.5s ease forwards;opacity:0;
+}
+.sem-card:nth-child(1){animation-delay:0.05s}
+.sem-card:nth-child(2){animation-delay:0.10s}
+.sem-card:nth-child(3){animation-delay:0.15s}
+.sem-card:nth-child(4){animation-delay:0.20s}
+.sem-card:nth-child(5){animation-delay:0.25s}
+.sem-card:nth-child(6){animation-delay:0.30s}
+.sem-card:hover{
+  transform:translateY(-6px) scale(1.03);
+  box-shadow:0 16px 40px rgba(26,86,219,0.15);
+  border-color:#1a56db;
+}
+.sem-card:active{ transform:scale(0.97); }
+.sem-num{
+  font-family:'Poppins',sans-serif;font-size:3rem;
+  font-weight:800;color:#1a56db;line-height:1;margin-bottom:10px;
+}
+.sem-label{ font-size:0.92rem;font-weight:500;color:#6b7280; }
+.toast{
+  position:fixed;bottom:30px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:#0f172a;color:#fff;
+  padding:13px 28px;border-radius:40px;
+  font-size:0.9rem;font-weight:500;white-space:nowrap;
+  z-index:9999;opacity:0;pointer-events:none;
+  transition:opacity 0.35s, transform 0.35s;
+  box-shadow:0 8px 28px rgba(0,0,0,0.22);
+  display:flex;align-items:center;gap:10px;
+}
+.toast.show{ opacity:1;transform:translateX(-50%) translateY(0); }
+.toast-icon{font-size:1rem}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(22px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(min-width:600px){
+  .grid-wrap{gap:20px;padding-bottom:60px}
+  .sem-card{padding:40px 20px 30px}
+  .sem-num{font-size:3.4rem}
+}
+</style>
+</head>
+<body>
+
+<!-- Back -->
+<div class="back-bar">
+  <button class="back-btn" onclick="goBack()">
+    <span class="back-arrow">←</span> Back
+  </button>
+</div>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="logo-wrap">
+    <img src="logo2.jpeg" alt="Edu-Sphere Hub Logo"
+         onerror="this.style.display='none';this.parentElement.innerHTML='<span style=\'font-size:2.8rem\'>🎓</span>'"/>
+  </div>
+  <h1 class="page-title">BCA — Select your Semester</h1>
+  <p class="page-sub">Bachelor of Computer Applications &nbsp;·&nbsp; Choose your current semester</p>
+</div>
+
+<!-- Semester Grid -->
+<div class="grid-wrap">
+  <div class="sem-card" onclick="selectSem(1)">
+    <div class="sem-num">1</div><div class="sem-label">Semester 1</div>
+  </div>
+  <div class="sem-card" onclick="selectSem(2)">
+    <div class="sem-num">2</div><div class="sem-label">Semester 2</div>
+  </div>
+  <div class="sem-card" onclick="selectSem(3)">
+    <div class="sem-num">3</div><div class="sem-label">Semester 3</div>
+  </div>
+  <div class="sem-card" onclick="selectSem(4)">
+    <div class="sem-num">4</div><div class="sem-label">Semester 4</div>
+  </div>
+  <div class="sem-card" onclick="selectSem(5)">
+    <div class="sem-num">5</div><div class="sem-label">Semester 5</div>
+  </div>
+  <div class="sem-card" onclick="selectSem(6)">
+    <div class="sem-num">6</div><div class="sem-label">Semester 6</div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon">✅</span>
+  <span id="toastMsg">Semester 1 selected!</span>
+</div>
+
+<script>
+function selectSem(num) {
+  const course   = 'BCA';
+  const semester = 'Semester_' + num;   // underscore so semesterId = "BCA_Semester_1" (no spaces)
+
+  // ── Save to BOTH storages so login.html can always read it ──
+  localStorage.setItem('edu_course',   course);
+  localStorage.setItem('edu_semester', semester);
+  sessionStorage.setItem('edu_course',   course);
+  sessionStorage.setItem('edu_semester', semester);
+
+  // Show toast
+  document.getElementById('toastMsg').textContent = 'Semester ' + num + ' selected!';
+  document.getElementById('toast').classList.add('show');
+
+  // Redirect to login after 1.5s
+  setTimeout(() => {
+    window.location.href = 'login.html';
+  }, 1500);
+}
+
+function goBack() {
+  window.location.href = 'index.html';
+}
+</script>
+
+</body>
+</html>

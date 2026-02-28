@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduSphere Hub - Login</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+<style>
+body{
+    background: linear-gradient(135deg,#e0f2fe,#f0fdfa,#ffffff);
+    min-height:100vh;
+    overflow-x:hidden;
+}
+@keyframes fadeUp{
+    from{opacity:0;transform:translateY(40px);}
+    to{opacity:1;transform:translateY(0);}
+}
+.fade-up{ animation:fadeUp 0.8s ease forwards; }
+.glass{
+    background:rgba(255,255,255,0.85);
+    backdrop-filter: blur(16px);
+    border:1px solid rgba(255,255,255,0.5);
+    box-shadow:0 20px 60px rgba(0,0,0,0.1);
+}
+.tab{ transition: all .35s ease; }
+.tab.active{
+    background:white;
+    box-shadow:0 10px 25px rgba(0,0,0,0.12);
+    transform:scale(1.02);
+}
+.tab:hover{ transform:translateY(-1px); }
+.input{ transition:all .3s ease; }
+.input:focus{
+    box-shadow:0 0 0 3px rgba(59,130,246,0.2);
+    border-color:#3b82f6;
+}
+.btn-main{ transition: all .3s ease; }
+.btn-main:hover{
+    transform:translateY(-2px) scale(1.02);
+    box-shadow:0 20px 40px rgba(37,99,235,0.35);
+}
+.btn-main:active{ transform:scale(.98); }
+@media(max-width:768px){ .card-pad{padding:1.6rem;} }
+.back-bar { padding: 18px 20px 0; }
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #374151;
+    font-family: inherit;
+    transition: color 0.2s;
+    padding: 6px 4px;
+}
+.back-btn:hover { color: #2563eb; }
+.spinner{
+    display:inline-block;width:18px;height:18px;
+    border:2px solid rgba(255,255,255,0.4);
+    border-top-color:#fff;border-radius:50%;
+    animation:spin 0.7s linear infinite;
+    vertical-align:middle;margin-right:8px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast-box{
+    position:fixed;bottom:24px;left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:#1e293b;color:#fff;padding:12px 24px;
+    border-radius:40px;font-size:0.88rem;font-weight:500;
+    z-index:9999;opacity:0;transition:all 0.3s;
+    pointer-events:none;white-space:nowrap;
+}
+.toast-box.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast-box.success{background:#16a34a;}
+.toast-box.error{background:#dc2626;}
+</style>
+</head>
+
+<body class="p-4">
+
+<!-- ══════════════════════════════════════
+     FIREBASE SDK — must be type="module"
+══════════════════════════════════════ -->
+<script type="module">
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, query, where, getDocs, addDoc, Timestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ── Firebase config ──
+const firebaseConfig = {
+  apiKey: "AIzaSyAx9x9_64q0J6cw4IhR9AiVtqpHlvTsSew",
+  authDomain: "edusphere-bbb5f.firebaseapp.com",
+  projectId: "edusphere-bbb5f",
+  storageBucket: "edusphere-bbb5f.firebasestorage.app",
+  messagingSenderId: "783355110089",
+  appId: "1:783355110089:web:ad0b80eedbfdd79d18e318"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+// ── Course & Semester from previous page ──
+const course     = sessionStorage.getItem('edu_course')    || localStorage.getItem('edu_course')    || '';
+const semester   = sessionStorage.getItem('edu_semester')  || localStorage.getItem('edu_semester')  || '';
+const semesterId = (course && semester)
+  ? `${course}_${semester.replace(/\s+/g,'_')}`
+  : 'general';
+
+// ══════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════
+function showToast(msg, type=''){
+  const t = document.getElementById('toastBox');
+  t.textContent = msg;
+  t.className = 'toast-box ' + type;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 3500);
+}
+
+function setLoading(btn, loading, label){
+  btn.disabled = loading;
+  btn.innerHTML = loading
+    ? `<span class="spinner"></span>Please wait...`
+    : label;
+}
+
+// ══════════════════════════════════════
+//  SIGN UP
+// ══════════════════════════════════════
+document.getElementById('signupForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const inputs      = this.querySelectorAll('input');
+  const loginId     = inputs[0].value.trim();
+  const loginPass   = inputs[1].value.trim();
+  const adminPass   = inputs[2].value.trim();
+  const facultyPass = inputs[3].value.trim();
+  const btn         = this.querySelector('button[type=submit]');
+
+  if(!loginId || !loginPass || !adminPass || !facultyPass){
+    showToast('Please fill all fields','error'); return;
+  }
+  if([loginId,loginPass,adminPass,facultyPass].some(v => v.length < 4)){
+    showToast('All fields must be at least 4 characters','error'); return;
+  }
+
+  setLoading(btn, true, 'Create Account');
+
+  try {
+    // Check duplicate loginId within same semesterId
+    const q    = query(collection(db,'users'),
+                   where('loginId','==', loginId),
+                   where('semesterId','==', semesterId));
+    const snap = await getDocs(q);
+    if(!snap.empty){
+      showToast('Login ID already exists for this semester','error');
+      setLoading(btn, false, 'Create Account'); return;
+    }
+
+    // Save to Firestore
+    await addDoc(collection(db,'users'),{
+      loginId,
+      loginPass,
+      adminPass,
+      facultyPass,
+      course,
+      semester,
+      semesterId,
+      createdAt: Timestamp.now()
+    });
+
+    showToast('Account created! Please sign in.','success');
+    setTimeout(()=>{ document.getElementById('tabSignIn').click(); }, 1600);
+
+  } catch(err){
+    console.error(err);
+    showToast('Error: ' + err.message,'error');
+  }
+  setLoading(btn, false, 'Create Account');
+});
+
+// ══════════════════════════════════════
+//  SIGN IN
+// ══════════════════════════════════════
+document.getElementById('signinForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const inputs    = this.querySelectorAll('input');
+  const loginId   = inputs[0].value.trim();
+  const loginPass = inputs[1].value.trim();
+  const btn       = this.querySelector('button[type=submit]');
+
+  if(!loginId || !loginPass){
+    showToast('Please enter Login ID and Password','error'); return;
+  }
+
+  setLoading(btn, true, 'Sign In');
+
+  try {
+    const q = query(collection(db,'users'),
+                where('loginId','==', loginId),
+                where('loginPass','==', loginPass),
+                where('semesterId','==', semesterId));
+    const snap = await getDocs(q);
+
+    if(snap.empty){
+      showToast('Invalid Login ID or Password','error');
+      setLoading(btn, false, 'Sign In'); return;
+    }
+
+    const userData = snap.docs[0].data();
+    const docId    = snap.docs[0].id;
+
+    // Save full session
+    sessionStorage.setItem('edu_current_user',  loginId);
+    sessionStorage.setItem('edu_user_docId',    docId);
+    sessionStorage.setItem('edu_semesterId',    semesterId);
+    sessionStorage.setItem('edu_course',        userData.course   || course);
+    sessionStorage.setItem('edu_semester',      userData.semester || semester);
+    sessionStorage.setItem('edu_facultyPass',   userData.facultyPass || '');
+    sessionStorage.setItem('edu_adminPass',     userData.adminPass   || '');
+    localStorage.setItem('eduCurrentUser',      loginId);
+    localStorage.setItem('eduUser',             loginId);
+    localStorage.setItem('edu_last_user',       loginId);
+    localStorage.setItem('edu_semesterId',      semesterId);
+
+    showToast('Sign in successful!','success');
+    setTimeout(()=>{ window.location.href = 'role.html'; }, 800);
+
+  } catch(err){
+    console.error(err);
+    showToast('Error: ' + err.message,'error');
+  }
+  setLoading(btn, false, 'Sign In');
+});
+</script>
+
+<!-- Back Button -->
+<div class="back-bar">
+  <button class="back-btn" onclick="window.location.href='sem.html'">
+    ← Back
+  </button>
+</div>
+
+<!-- Center wrapper -->
+<div class="flex items-center justify-center">
+<div class="w-full max-w-xl">
+
+  <!-- Header -->
+  <div class="text-center mb-10 fade-up">
+    <img src="logo1.jpeg"
+         class="w-28 h-28 object-contain mx-auto rounded-xl shadow-xl mb-6"
+         onerror="this.src='logoedu.jpeg'">
+    <h1 class="text-4xl font-bold text-gray-800 mb-2">Edu-Sphere Hub</h1>
+    <p class="text-gray-600 text-lg">Student Document Submission Portal</p>
+  </div>
+
+  <!-- Card -->
+  <div class="glass rounded-3xl p-8 card-pad fade-up">
+
+    <!-- Tabs -->
+    <div class="flex bg-gray-200 rounded-2xl p-1 mb-8">
+      <button id="tabSignIn"
+        class="tab active flex-1 py-3 rounded-xl font-semibold text-gray-700">
+        <i class="fa-solid fa-arrow-right-to-bracket mr-2"></i>Sign In
+      </button>
+      <button id="tabSignUp"
+        class="tab flex-1 py-3 rounded-xl font-semibold text-gray-600">
+        <i class="fa-solid fa-user-plus mr-2"></i>Sign Up
+      </button>
+    </div>
+
+    <!-- Sign In Form -->
+    <form id="signinForm" autocomplete="off" class="space-y-6">
+      <div>
+        <label class="block text-gray-700 font-semibold mb-2">Login ID</label>
+        <input type="text" placeholder="Enter login ID (min 4 chars)"
+               class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+      </div>
+      <div class="relative">
+        <label class="block text-gray-700 font-semibold mb-2">Login Password</label>
+        <input id="signinPass" type="password"
+               placeholder="Enter password (min 4 chars)"
+               class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+        <i class="fa-regular fa-eye absolute right-4 top-[55px] cursor-pointer text-gray-500"
+           onclick="togglePass('signinPass',this)"></i>
+      </div>
+      <button type="submit"
+        class="btn-main w-full py-4 rounded-xl text-white text-lg font-semibold
+               bg-gradient-to-r from-blue-600 to-indigo-600">
+        Sign In
+      </button>
+    </form>
+
+    <!-- Sign Up Form -->
+    <form id="signupForm" autocomplete="off" class="space-y-6 hidden">
+      <div>
+        <label class="block text-gray-700 font-semibold mb-2">Login ID</label>
+        <input type="text" placeholder="Enter login ID (min 4 chars)"
+               class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+      </div>
+      <div>
+        <label class="block text-gray-700 font-semibold mb-2">Login Password</label>
+        <input type="password" placeholder="Enter password (min 4 chars)"
+               class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+      </div>
+      <div>
+        <label class="block text-gray-700 font-semibold mb-2">Admin Password</label>
+        <input type="password" placeholder="Set admin password (min 4 chars)"
+               class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+      </div>
+      <div>
+        <label class="block text-gray-700 font-semibold mb-2">Faculty Password</label>
+        <input type="password" placeholder="Set faculty password (min 4 chars)"
+               class="input w-full p-4 rounded-xl border border-gray-300 outline-none">
+      </div>
+      <button type="submit"
+        class="btn-main w-full py-4 rounded-xl text-white text-lg font-semibold
+               bg-gradient-to-r from-blue-600 to-indigo-600">
+        Create Account
+      </button>
+    </form>
+
+  </div>
+</div>
+</div>
+
+<!-- Toast -->
+<div class="toast-box" id="toastBox"></div>
+
+<script>
+/* Tab Switch */
+const tabSignIn  = document.getElementById('tabSignIn');
+const tabSignUp  = document.getElementById('tabSignUp');
+const signinForm = document.getElementById('signinForm');
+const signupForm = document.getElementById('signupForm');
+
+tabSignIn.onclick = ()=>{
+  tabSignIn.classList.add('active');
+  tabSignUp.classList.remove('active');
+  signinForm.classList.remove('hidden');
+  signupForm.classList.add('hidden');
+};
+tabSignUp.onclick = ()=>{
+  tabSignUp.classList.add('active');
+  tabSignIn.classList.remove('active');
+  signupForm.classList.remove('hidden');
+  signinForm.classList.add('hidden');
+};
+
+/* Password Toggle */
+function togglePass(id, icon){
+  const input = document.getElementById(id);
+  if(input.type === 'password'){
+    input.type = 'text';
+    icon.classList.replace('fa-eye','fa-eye-slash');
+  } else {
+    input.type = 'password';
+    icon.classList.replace('fa-eye-slash','fa-eye');
+  }
+}
+
+/* Clear inputs on load */
+window.onload = function(){
+  document.querySelectorAll('input').forEach(i => i.value = '');
+};
+</script>
+
+</body>
+</html>
